@@ -15,3 +15,38 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Project guidelines
+
+This repository contains a technical challenge for Streaver.
+
+## Development workflow
+
+- Work incrementally and stay within the current challenge step.
+- Before implementing a step, explain its purpose, the proposed approach,
+  and which files will be created, modified, or removed.
+- Wait for explicit approval before making significant changes.
+- Explain technical decisions and trade-offs so the developer can defend
+  them in an interview.
+- Communicate in Spanish. Use English for code, comments, and repository
+  documentation.
+
+## Code quality and dependencies
+
+- Follow existing conventions and keep solutions simple and maintainable.
+- Use strict TypeScript and avoid `any` unless justified.
+- Avoid premature abstractions and unrelated refactoring.
+- Explain why a new dependency is needed and get approval before installing it.
+- Use documentation that matches the installed versions.
+
+## Documentation and validation
+
+- Record relevant assumptions and decisions in `assumptions.md` as they arise.
+- Keep setup and execution instructions in `README.md` accurate.
+- Run ESLint and TypeScript checks after relevant code changes.
+- Verify the current step's requirements and report results and remaining issues.
+
+## Git
+
+- Never commit or push without explicit authorization.
+- Preserve unrelated changes made by the developer.
