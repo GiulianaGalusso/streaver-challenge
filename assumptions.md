@@ -36,3 +36,18 @@ No additional product assumptions have been made during setup.
   overrides. The vulnerable packages remain installed, so the
   risk should be reassessed before delivery and whenever input
   handling or database usage changes.
+
+## Data modeling
+
+- Each post has exactly one author. A user may have zero or more posts.
+- The seed will supply the original JSONPlaceholder IDs as integer primary
+  keys for both users and posts, preserving the original author references.
+- We store only the user's ID, name, and username. The application does
+  not need email, phone, website, address, or company details.
+- Usernames must be unique. Display names may repeat.
+- Posts retain all four JSONPlaceholder fields. An index on `Post.userId`
+  supports filtering posts by author.
+- Deleting a post will permanently remove it without affecting its author.
+  The challenge does not require recovery or historical tracking.
+- `onDelete: Restrict` prevents deleting users who still have posts.
+  `onUpdate: Cascade` keeps author references in sync if a user ID changes.
