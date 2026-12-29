@@ -102,3 +102,14 @@ rendering the list requires no external font or image requests.
 - `GET /api/posts?userId=3` filters by a single positive user ID. Invalid
   values return HTTP 400. A valid ID with no posts returns an empty list.
 - `GET /api/users` lists authors alphabetically for the selector.
+
+## Deleting a post
+
+Use the trash button on a post, review its title and author, then choose
+**Delete post**. **Cancel** or Escape closes the dialog before submission.
+The list and count update after confirmation from the server, keeping the
+current author filter. If the request fails, retry or refresh as prompted.
+
+`DELETE /api/posts/{id}` returns 204 on success, 400 for an invalid ID,
+404 for a missing post, and 500 for an internal error. Deleting a post
+leaves its author intact. Running the seed manually can restore sample posts.

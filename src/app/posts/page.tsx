@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "@/generated/prisma/client";
-import { CircleAlert, Files, Inbox, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Files, Inbox, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DeletePostDialog } from "./delete-post-dialog";
 import { AuthorFilter } from "./author-filter";
 import { PostCard, PostCardSkeleton, type PostWithAuthor } from "./post-card";
 
@@ -33,18 +34,34 @@ function useList<T>(url: string) {
   }, [url, attempt]);
 
   function retry() {
+    setData(null);
     setFailed(false);
     setAttempt((previous) => previous + 1);
   }
 
-  return { data, failed, retry };
+  return { data, setData, failed, retry };
 }
 
 const grid = "grid gap-5 md:grid-cols-2 min-[1200px]:grid-cols-3";
 
 function PostList({ userId, reset }: { userId: string; reset: () => void }) {
   const url = userId ? `/api/posts?userId=${userId}` : "/api/posts";
-  const { data: posts, failed, retry } = useList<PostWithAuthor>(url);
+  const { data: posts, setData, failed, retry } = useList<PostWithAuthor>(url);
+  const [selected, setSelected] = useState<PostWithAuthor | null>(null);
+  const [deletedId, setDeletedId] = useState<number | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (deletedId === null) return;
+    const timer = setTimeout(() => setDeletedId(null), 4000);
+    return () => clearTimeout(timer);
+  }, [deletedId]);
+
+  function restoreFocus() {
+    if (trigger.current?.isConnected) trigger.current.focus();
+    else heading.current?.focus({ preventScroll: true });
+  }
 
   return (
     <>
@@ -52,7 +69,7 @@ function PostList({ userId, reset }: { userId: string; reset: () => void }) {
         <div className="grid size-11 place-items-center rounded-xl bg-primary text-white shadow-xs">
           <Files aria-hidden="true" className="size-6" strokeWidth={1.8} />
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight">Posts</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold tracking-tight">Posts</h1>
         <div role="status" aria-atomic="true">
           {posts ? (
             <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-100 ring-inset tabular-nums">
@@ -93,11 +110,44 @@ function PostList({ userId, reset }: { userId: string; reset: () => void }) {
         ) : (
           <ul className={grid}>
             {posts.map((post) => (
-              <li key={post.id}><PostCard post={post} /></li>
+              <li key={post.id}>
+                <PostCard
+                  post={post}
+                  onDelete={(button) => {
+                    trigger.current = button;
+                    setDeletedId(null);
+                    setSelected(post);
+                  }}
+                />
+              </li>
             ))}
           </ul>
         )}
       </div>
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-40 flex justify-center">
+        {deletedId !== null && (
+          <p className="flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white shadow-lg">
+            <CircleCheck className="size-5 text-emerald-300" aria-hidden="true" />
+            Post deleted.
+          </p>
+        )}
+      </div>
+      {selected && (
+        <DeletePostDialog
+          post={selected}
+          restoreFocus={restoreFocus}
+          onCancel={() => setSelected(null)}
+          onRefresh={() => {
+            setSelected(null);
+            retry();
+          }}
+          onDeleted={() => {
+            setData((rows) => rows?.filter((row) => row.id !== selected.id) ?? null);
+            setDeletedId(selected.id);
+            setSelected(null);
+          }}
+        />
+      )}
     </>
   );
 }

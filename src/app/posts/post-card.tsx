@@ -1,3 +1,5 @@
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Post, User } from "@/generated/prisma/client";
@@ -5,7 +7,12 @@ import { AuthorAvatar } from "./author-avatar";
 
 export type PostWithAuthor = Post & { user: User };
 
-export function PostCard({ post }: { post: PostWithAuthor }) {
+type PostCardProps = {
+  post: PostWithAuthor;
+  onDelete: (trigger: HTMLButtonElement) => void;
+};
+
+export function PostCard({ post, onDelete }: PostCardProps) {
   const { user, title, body } = post;
   return (
     <Card className="h-full gap-0 rounded-2xl p-5 shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/50 sm:p-6">
@@ -16,6 +23,16 @@ export function PostCard({ post }: { post: PostWithAuthor }) {
             <p className="text-sm leading-5 font-semibold">{user.name}</p>
             <p className="text-[13px] leading-5 text-muted-foreground">@{user.username}</p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2 ml-auto size-11 rounded-xl text-slate-500 hover:bg-red-50 hover:text-destructive"
+            aria-label={`Delete post: ${title}`}
+            aria-haspopup="dialog"
+            onClick={(event) => onDelete(event.currentTarget)}
+          >
+            <Trash2 className="size-[18px]" aria-hidden="true" />
+          </Button>
         </header>
         <h2 className="text-[1.125rem] leading-[1.4] font-semibold tracking-[-0.02em] text-pretty first-letter:uppercase">
           {title}
