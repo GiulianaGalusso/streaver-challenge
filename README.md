@@ -87,3 +87,13 @@ try {
 ```
 
 See [assumptions.md](./assumptions.md) for assumptions and technical decisions.
+
+## Browsing posts
+
+Open [Posts](http://localhost:3000/posts) or choose **Browse posts** on the
+home page. Select an author to filter the list or **All authors** to reset it.
+
+- `GET /api/posts` returns posts ordered by ID with their authors.
+- `GET /api/posts?userId=3` filters by a single positive user ID. Invalid
+  values return HTTP 400. A valid ID with no posts returns an empty list.
+- `GET /api/users` lists authors alphabetically for the selector.
