@@ -72,3 +72,11 @@ No additional product assumptions have been made during setup.
 - A valid filter with no matches returns HTTP 200 and an empty array.
   The selector includes all users, even those without posts.
 - The current dataset fits on one page. Filtering happens in SQLite.
+
+## Deletion feedback
+
+- The confirmation dialog blocks filter changes and repeat submissions while
+  deletion is pending. Only HTTP 204 triggers local removal.
+- A connection failure or timeout after 15 seconds leaves the result uncertain.
+  The card stays visible. If a retry reports a missing post, the user can
+  refresh the current list to reconcile it with the database.
