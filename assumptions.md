@@ -63,3 +63,12 @@ No additional product assumptions have been made during setup.
   seed restores previously deleted posts still present in JSONPlaceholder
   and overwrites local edits to imported fields. Records with IDs absent
   from the source are left untouched.
+
+## Posts and authors
+
+- Posts are sorted by ascending ID. The API accepts one optional `userId`
+  written as a positive decimal integer without leading zeros, within Prisma's
+  signed 32-bit range. Invalid or repeated values return HTTP 400.
+- A valid filter with no matches returns HTTP 200 and an empty array.
+  The selector includes all users, even those without posts.
+- The current dataset fits on one page. Filtering happens in SQLite.

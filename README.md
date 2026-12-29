@@ -87,3 +87,18 @@ try {
 ```
 
 See [assumptions.md](./assumptions.md) for assumptions and technical decisions.
+
+## Browsing posts
+
+The root URL redirects to [Posts](http://localhost:3000/posts). Select an
+author to filter the list or **All authors** to reset it. The count reflects
+the current results. Use **Try again** if either request fails.
+
+The interface uses Tailwind CSS, Lucide icons and local shadcn/ui components
+in `src/components/ui`. It uses system fonts and initials for avatars, so
+rendering the list requires no external font or image requests.
+
+- `GET /api/posts` returns posts ordered by ID with their authors.
+- `GET /api/posts?userId=3` filters by a single positive user ID. Invalid
+  values return HTTP 400. A valid ID with no posts returns an empty list.
+- `GET /api/users` lists authors alphabetically for the selector.

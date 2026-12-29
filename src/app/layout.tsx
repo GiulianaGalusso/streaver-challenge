@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Streaver Technical Challenge",
-  description: "A Next.js and TypeScript project for the Streaver technical challenge.",
+  title: "Posts",
+  description: "Browse posts and filter by author.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
