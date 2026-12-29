@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { User } from "@/generated/prisma/client";
 
 const tones = [
-  "bg-indigo-100 text-indigo-800",
+  "bg-[#d1f4eb] text-[#086356]",
   "bg-blue-100 text-blue-800",
   "bg-violet-100 text-violet-800",
   "bg-pink-100 text-pink-800",
@@ -24,7 +24,7 @@ export function AuthorAvatar({ user, small = false }: { user: User; small?: bool
     .toUpperCase();
 
   return (
-    <Avatar aria-hidden="true" size={small ? "sm" : "lg"} className="font-semibold">
+    <Avatar aria-hidden="true" size={small ? "sm" : "lg"} className="font-semibold tracking-tight ring-1 ring-black/5 ring-offset-2 ring-offset-white">
       <AvatarFallback className={tones[(user.id - 1) % tones.length]}>
         {initials}
       </AvatarFallback>
