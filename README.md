@@ -1,14 +1,16 @@
 # Streaver Technical Challenge
 
-This repository contains the initial setup for the Streaver technical challenge.
-The application uses Next.js with the App Router, TypeScript, and Tailwind CSS.
+This Next.js application uses TypeScript, Tailwind CSS, and Prisma ORM 7
+with a local SQLite database for users and posts.
 
 ## Prerequisites
 
-- Node.js (tested with v24.22.1)
-- npm
+- Git, Node.js 24 and npm (tested with Node.js 24.22.1 and npm 11.19.1)
+- Internet access to install dependencies and fetch the seed data
 
-## Installation
+## Local setup
+
+Clone the repository and install the locked dependencies, including development tools.
 
 ```bash
 git clone https://github.com/GiulianaGalusso/streaver-challenge.git
@@ -16,23 +18,72 @@ cd streaver-challenge
 npm ci
 ```
 
-## Development
+Run all commands from the project root. The tracked `.env` contains only
+`DATABASE_URL="file:./dev.db"` as required by the challenge. Never add secrets
+to this file. No separate database server is required.
+
+Apply the committed migrations to create `dev.db`, generate Prisma Client,
+and load the sample data, in that order.
+
+```bash
+npx prisma migrate deploy
+npx prisma generate
+npx prisma db seed
+```
+
+The seed fetches [users](https://jsonplaceholder.typicode.com/users) and
+[posts](https://jsonplaceholder.typicode.com/posts) from JSONPlaceholder.
+A fresh database should contain 10 users and 100 posts.
+
+Start the development server and open [localhost:3000](http://localhost:3000).
 
 ```bash
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) in your browser.
+## Rerunning the seed
 
-To run ESLint, use `npm run lint`.
+The seed runs only when you invoke `npx prisma db seed`. It validates both
+responses and writes users and posts in one transaction. It uses the original
+IDs to create or update records, so repeating the same import adds no duplicates.
 
-## Production
+**A manual seed restores deleted posts that still exist in JSONPlaceholder**
+and overwrites local edits to imported fields. Records absent from the source
+are left untouched. Restarting the application does not restore deleted posts.
 
-Build the application and start the production server locally.
+## Checks and production build
 
 ```bash
+npm run lint
+npm run typecheck
 npm run build
-npm run start
+```
+
+The type check generates Next.js route types before running TypeScript.
+After a successful build, run `npm run start` to serve it locally.
+
+## Troubleshooting
+
+If Prisma reports `Schema engine error` while creating SQLite with
+`RUST_LOG` set to `warn` or `error`, retry the migration with `info`.
+Then continue with `npx prisma generate`. See [Prisma issue #29355](https://github.com/prisma/orm/issues/29355).
+
+### macOS and Linux
+
+```bash
+RUST_LOG=info npx prisma migrate deploy
+```
+
+### Windows PowerShell
+
+```powershell
+$previousLog = $env:RUST_LOG
+try {
+    $env:RUST_LOG = "info"
+    npx prisma migrate deploy
+} finally {
+    $env:RUST_LOG = $previousLog
+}
 ```
 
 See [assumptions.md](./assumptions.md) for assumptions and technical decisions.

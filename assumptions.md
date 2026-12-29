@@ -51,3 +51,15 @@ No additional product assumptions have been made during setup.
   The challenge does not require recovery or historical tracking.
 - `onDelete: Restrict` prevents deleting users who still have posts.
   `onUpdate: Cascade` keeps author references in sync if a user ID changes.
+
+## Database seeding
+
+- Run the seed manually from the project root with `npx prisma db seed`
+  after applying migrations and running `npx prisma generate`. Starting the
+  application never triggers the seed.
+- The seed validates both JSONPlaceholder responses before writing. It
+  imports users first, then posts, in a single transaction.
+- Each run creates or updates records by their original IDs. Rerunning the
+  seed restores previously deleted posts still present in JSONPlaceholder
+  and overwrites local edits to imported fields. Records with IDs absent
+  from the source are left untouched.
