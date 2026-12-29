@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { AuthorAvatar } from "./author-avatar";
 import type { PostWithAuthor } from "./post-card";
 
 type Props = {
@@ -67,7 +68,7 @@ export function DeletePostDialog({ post, restoreFocus, onCancel, onDeleted, onRe
       if (!open && !inFlight.current) onCancel();
     }}>
       <AlertDialogContent
-        className="max-h-[90dvh] overflow-y-auto rounded-2xl bg-white sm:data-[size=default]:max-w-md"
+        className="max-h-[90dvh] gap-5 overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl sm:p-6 sm:data-[size=default]:max-w-md"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();
@@ -77,29 +78,35 @@ export function DeletePostDialog({ post, restoreFocus, onCancel, onDeleted, onRe
         }}
       >
         <AlertDialogHeader>
-          <span className="mb-2 grid size-11 place-items-center rounded-full bg-red-50 text-destructive">
+          <span className="mb-2 grid size-11 place-items-center rounded-xl bg-rose-50 text-destructive ring-1 ring-rose-100">
             <Trash2 className="size-5" aria-hidden="true" />
           </span>
-          <AlertDialogTitle>Delete post?</AlertDialogTitle>
-          <AlertDialogDescription className="wrap-anywhere leading-6">
-            “{post.title}” by {post.user.name} will be permanently deleted.
-            This action cannot be undone.
+          <AlertDialogTitle className="text-xl tracking-tight">Delete post?</AlertDialogTitle>
+          <AlertDialogDescription className="leading-relaxed">
+            This post will be permanently deleted. You can’t undo this action.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        <div className="space-y-3 rounded-xl border bg-background p-4 wrap-anywhere">
+          <p className="text-sm leading-5 font-semibold first-letter:uppercase">{post.title}</p>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <AuthorAvatar user={post.user} small />
+            {post.user.name}
+          </div>
+        </div>
         {failure && (
-          <p role="alert" className="flex gap-2 rounded-lg bg-red-50 p-3 text-sm text-destructive">
+          <p role="alert" className="feedback flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm leading-relaxed text-rose-800">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {failure.message}
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending} className="h-11 rounded-lg bg-white">
+          <AlertDialogCancel disabled={pending} className="h-11 rounded-xl bg-white px-5">
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
             variant={failure?.refresh ? "default" : "destructive"}
             aria-disabled={pending}
-            className="h-11 rounded-lg aria-disabled:cursor-wait aria-disabled:opacity-75"
+            className="h-11 rounded-xl px-5 aria-disabled:cursor-wait aria-disabled:opacity-75"
             onClick={(event) => {
               event.preventDefault();
               void confirm();
