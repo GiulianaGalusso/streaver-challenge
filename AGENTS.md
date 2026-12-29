@@ -50,3 +50,11 @@ This repository contains a technical challenge for Streaver.
 
 - Never commit or push without explicit authorization.
 - Preserve unrelated changes made by the developer.
+- Follow GitHub Flow starting with Step 2.
+- Keep the `main` branch stable.
+- Develop each feature in a dedicated branch.
+- Use descriptive branch names with prefixes such as `feat/`, `fix/`, `docs/`, or `chore/`.
+- Verify the current branch before implementing changes.
+- Integrate changes into `main` through Pull Requests.
+- Follow Conventional Commits.
+- Never create branches, commit, push, or merge without explicit authorization.

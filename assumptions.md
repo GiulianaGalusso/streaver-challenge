@@ -10,3 +10,56 @@
 ## Assumptions
 
 No additional product assumptions have been made during setup.
+
+## Database setup
+
+- SQLite keeps local setup simple because it requires no separate database server.
+- We pinned the Prisma CLI, client, and SQLite adapter to 7.10.1 because
+  SQLite support in Prisma 8 was still in Early Access when we chose the ORM.
+- The challenge explicitly requires including the root `.env` in the repository.
+  It must contain only the relative SQLite URL (`file:./dev.db`). Never add
+  credentials or secrets to this tracked file. Other environment files and
+  local SQLite database files are excluded from Git.
+
+## Dependency security
+
+- At the time of setup, `npm audit` reported two security
+  advisories affecting transitive dependencies of Prisma 7.10.1:
+  `effect` (CVE-2026-121707) and `mysql2` (CVE-2026-139877).
+- The application uses SQLite and does not connect to MySQL.
+  No application-controlled input currently reaches the affected
+  Effect API.
+- The affected dependency versions are pinned by Prisma.
+  No compatible stable Prisma 7 update resolving both advisories
+  was available at the time of review.
+- We retained Prisma 7.10.1 and avoided unverified dependency
+  overrides. The vulnerable packages remain installed, so the
+  risk should be reassessed before delivery and whenever input
+  handling or database usage changes.
+
+## Data modeling
+
+- Each post has exactly one author. A user may have zero or more posts.
+- The seed will supply the original JSONPlaceholder IDs as integer primary
+  keys for both users and posts, preserving the original author references.
+- We store only the user's ID, name, and username. The application does
+  not need email, phone, website, address, or company details.
+- Usernames must be unique. Display names may repeat.
+- Posts retain all four JSONPlaceholder fields. An index on `Post.userId`
+  supports filtering posts by author.
+- Deleting a post will permanently remove it without affecting its author.
+  The challenge does not require recovery or historical tracking.
+- `onDelete: Restrict` prevents deleting users who still have posts.
+  `onUpdate: Cascade` keeps author references in sync if a user ID changes.
+
+## Database seeding
+
+- Run the seed manually from the project root with `npx prisma db seed`
+  after applying migrations and running `npx prisma generate`. Starting the
+  application never triggers the seed.
+- The seed validates both JSONPlaceholder responses before writing. It
+  imports users first, then posts, in a single transaction.
+- Each run creates or updates records by their original IDs. Rerunning the
+  seed restores previously deleted posts still present in JSONPlaceholder
+  and overwrites local edits to imported fields. Records with IDs absent
+  from the source are left untouched.
