@@ -33,8 +33,8 @@ function PostList({ userId, reset, heading }: ListProps) {
   }, [deletedId]);
 
   function restoreFocus() {
-    if (trigger.current?.isConnected) trigger.current.focus();
-    else heading.current?.focus({ preventScroll: true });
+    if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus();
+    else heading.current?.focus();
   }
 
   return (
@@ -153,7 +153,7 @@ export default function PostsPage() {
           <p className="absolute top-0 left-0 flex w-max items-center gap-2 text-xs font-semibold tracking-[0.14em] text-teal-200 uppercase">
             <Layers3 className="size-4" aria-hidden="true" /> Content library
           </p>
-          <h1 ref={heading} tabIndex={-1} className="w-fit text-4xl leading-none font-semibold tracking-[-0.045em] outline-offset-4 sm:text-5xl">
+          <h1 ref={heading} tabIndex={-1} className="w-fit text-4xl leading-none font-semibold tracking-[-0.045em] outline-offset-4 focus:outline-2 focus:outline-teal-200 sm:text-5xl">
             Posts
           </h1>
         </header>

@@ -3,6 +3,10 @@
 This Next.js application uses TypeScript, Tailwind CSS, and Prisma ORM 7
 with a local SQLite database for users and posts.
 
+This application is intended for local evaluation with sample data. It has no
+authentication or permission checks. Anyone with access to the API can delete
+posts. Keep the server on a trusted network.
+
 ## Prerequisites
 
 - Git, Node.js 24 and npm (tested with Node.js 24.22.1 and npm 11.19.1)
@@ -116,6 +120,10 @@ leaves its author intact. Running the seed manually can restore sample posts.
 
 ## Unstable connections
 
+Next.js Route Handlers query SQLite through Prisma on the server. The browser
+validates each list and its rows before updating the cache. Invalid responses
+follow the same error handling as failed requests.
+
 TanStack Query keeps posts by author filter and the author list in memory.
 Switching back to a previously loaded filter can show cached results immediately.
 If a refresh fails, the last successful results remain visible with a warning.
@@ -124,9 +132,10 @@ When the browser reports a lost connection, the page shows an offline notice
 and disables deletion. Uncached filters wait for connectivity. Active lists
 refresh automatically on reconnect. Reloading the page clears the cache.
 
-Reads retry transient failures up to twice. Deletions are never retried
-automatically. If the server may have deleted a post but the response was lost,
-the app checks the list again. Use **Refresh posts** to check the current state
+Reads time out after 10 seconds per attempt and retry transient failures up to
+twice. A deletion times out after 15 seconds. The app never queues or retries
+a DELETE automatically. After a lost response, HTTP 5xx or 404, the app
+checks the list again when online. Use **Refresh posts** to check the current state
 without sending another DELETE.
 
 ## End-to-end tests
@@ -146,8 +155,8 @@ an available port. No development server, manual seed or changes to `.env` are n
 Use these scripts instead of launching Cypress directly.
 
 - `posts.cy.ts` covers listing, author filters and empty results.
-- `delete-post.cy.ts` covers cancellation, persistence, counts across filters and errors.
-- `network.cy.ts` covers retries, cached data, offline controls and recovery.
+- `delete-post.cy.ts` covers cancellation, persistence, focus, offline filter changes and server errors.
+- `network.cy.ts` covers retries, cached data, malformed responses, offline controls and recovery.
 
 Headless runs use Electron. Failure screenshots are saved in `cypress/screenshots/`.
 Run `npm run typecheck` to check both the app and the Cypress project.

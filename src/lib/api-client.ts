@@ -9,13 +9,17 @@ export class HttpError extends Error {
   }
 }
 
-export async function getList<T>(url: string, signal: AbortSignal): Promise<T[]> {
+export async function getList<T>(
+  url: string,
+  signal: AbortSignal,
+  isRow: (value: unknown) => value is T,
+): Promise<T[]> {
   const response = await fetch(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
   });
   if (!response.ok) throw new HttpError(response);
   const rows: unknown = await response.json();
-  if (!Array.isArray(rows)) throw new Error("Invalid list response");
+  if (!Array.isArray(rows) || !rows.every(isRow)) throw new Error("Invalid list response");
   return rows;
 }
 
