@@ -73,10 +73,20 @@ No additional product assumptions have been made during setup.
   The selector includes all users, even those without posts.
 - The current dataset fits on one page. Filtering happens in SQLite.
 
-## Deletion feedback
+## Network resilience and deletion feedback
 
-- The confirmation dialog blocks filter changes and repeat submissions while
-  deletion is pending. Only HTTP 204 triggers local removal.
-- A connection failure or timeout after 15 seconds leaves the result uncertain.
-  The card stays visible. If a retry reports a missing post, the user can
-  refresh the current list to reconcile it with the database.
+- Posts are fresh for one minute per author filter. The author list is fresh
+  for ten minutes. Inactive entries stay in memory for up to 30 minutes.
+  Reloading clears the cache. There is no persistent storage or offline queue.
+- Browser connectivity events pause reads and disable deletion. Being online
+  does not guarantee that the API is reachable. Active queries refresh on
+  reconnect, and stale queries refresh when the tab regains focus.
+- Each GET has a 10-second timeout and up to two retries for network errors,
+  timeouts and HTTP 408, 429, 500, 502, 503 or 504. Delays start at one and
+  two seconds. A longer Retry-After delay is capped at five seconds.
+- The dialog blocks filter changes and duplicate submissions while deleting.
+  DELETE has a 15-second timeout and is never queued or retried automatically.
+  Only a 204 response removes a post directly from all cached lists.
+- After a lost response or a 404, a fresh GET reconciles the list. This relies
+  on the API returning complete, unpaginated results for each filter. A failed
+  refresh keeps the last successful data visible until another read succeeds.

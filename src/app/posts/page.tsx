@@ -1,46 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { User } from "@/generated/prisma/client";
+import { NetworkStatus, useOnline } from "./network-status";
+import { usePosts, useUsers } from "./post-queries";
 import { CircleAlert, CircleCheck, Layers3, Inbox, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeletePostDialog } from "./delete-post-dialog";
 import { AuthorFilter } from "./author-filter";
 import { PostCard, PostCardSkeleton, type PostWithAuthor } from "./post-card";
-
-function useList<T>(url: string) {
-  const [data, setData] = useState<T[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    async function load() {
-      try {
-        const response = await fetch(url, { signal });
-        if (!response.ok) throw new Error("Request failed");
-        const rows: T[] = await response.json();
-        if (!signal.aborted) setData(rows);
-      } catch {
-        if (!signal.aborted) setFailed(true);
-      }
-    }
-
-    void load();
-    return () => controller.abort();
-  }, [url, attempt]);
-
-  function retry() {
-    setData(null);
-    setFailed(false);
-    setAttempt((previous) => previous + 1);
-  }
-
-  return { data, setData, failed, retry };
-}
 
 const grid = "grid gap-4 min-[720px]:grid-cols-2 min-[1120px]:grid-cols-3 lg:gap-5";
 
@@ -51,8 +19,9 @@ type ListProps = {
 };
 
 function PostList({ userId, reset, heading }: ListProps) {
-  const url = userId ? `/api/posts?userId=${userId}` : "/api/posts";
-  const { data: posts, setData, failed, retry } = useList<PostWithAuthor>(url);
+  const online = useOnline();
+  const { data: posts, isError, isFetching, refetch } = usePosts(userId);
+  const failed = isError && !posts;
   const [selected, setSelected] = useState<PostWithAuthor | null>(null);
   const [deletedId, setDeletedId] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -76,7 +45,7 @@ function PostList({ userId, reset, heading }: ListProps) {
             {posts.length}
             <span className="sr-only"> {posts.length === 1 ? "post" : "posts"}</span>
           </span>
-        ) : !failed && (
+        ) : online && !failed && (
           <>
             <Skeleton className="h-6 w-11 rounded-full" />
             <span className="sr-only">Loading posts…</span>
@@ -84,12 +53,25 @@ function PostList({ userId, reset, heading }: ListProps) {
         )}
       </div>
       <div className="col-span-full row-start-3 min-w-0 pt-6 sm:row-start-2 sm:pt-9">
-        {failed ? (
+        <NetworkStatus />
+        {online && isError && posts && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+            Couldn’t refresh posts. Showing the last available results.
+            <Button disabled={isFetching} variant="link" onClick={() => refetch()}>Try again</Button>
+          </div>
+        )}
+        {!online && !posts ? (
+          <div className="rounded-2xl border bg-card px-5 py-12 text-center shadow-sm">
+            <h2 className="font-semibold">These posts aren’t available offline.</h2>
+            <p className="mt-2 text-sm text-muted-foreground">We’ll load them when you reconnect.</p>
+            {userId && <Button className="mt-5" onClick={reset}>Show all posts</Button>}
+          </div>
+        ) : failed ? (
           <div role="alert" className="flex flex-col items-center feedback rounded-2xl border bg-card px-5 py-16 text-center shadow-sm">
             <CircleAlert className="mb-4 size-14 rounded-2xl bg-rose-50 p-3 text-destructive" aria-hidden="true" />
             <h2 className="text-lg font-semibold">Unable to load posts</h2>
             <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
-            <Button className="mt-6 h-11 rounded-lg" onClick={retry}>
+            <Button className="mt-6 h-11 rounded-lg" onClick={() => refetch()}>
               <RefreshCw aria-hidden="true" /> Try again
             </Button>
           </div>
@@ -112,6 +94,7 @@ function PostList({ userId, reset, heading }: ListProps) {
               <li key={post.id}>
                 <PostCard
                   post={post}
+                  offline={!online}
                   onDelete={(button) => {
                     trigger.current = button;
                     setDeletedId(null);
@@ -138,10 +121,9 @@ function PostList({ userId, reset, heading }: ListProps) {
           onCancel={() => setSelected(null)}
           onRefresh={() => {
             setSelected(null);
-            retry();
+            if (!isFetching) void refetch();
           }}
           onDeleted={() => {
-            setData((rows) => rows?.filter((row) => row.id !== selected.id) ?? null);
             setDeletedId(selected.id);
             setSelected(null);
           }}
@@ -153,7 +135,8 @@ function PostList({ userId, reset, heading }: ListProps) {
 
 export default function PostsPage() {
   const [userId, setUserId] = useState("");
-  const authors = useList<User>("/api/users");
+  const authors = useUsers();
+  const online = useOnline();
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
@@ -174,16 +157,19 @@ export default function PostsPage() {
             Posts
           </h1>
         </header>
-        <div className="col-span-full row-start-2 min-w-0 self-end pt-5 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:pt-0">
-          {authors.failed ? (
+        <div className="col-span-full row-start-2 grid min-w-0 gap-2 self-end pt-5 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:pt-0">
+          {authors.isError && online && (
             <div role="alert" className="feedback flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 px-3 py-1 text-sm text-destructive">
               <CircleAlert aria-hidden="true" className="size-4" />
-              Unable to load authors.
-              <Button variant="link" onClick={authors.retry}>Try again</Button>
+              {authors.data ? "Couldn’t refresh authors." : "Unable to load authors."}
+              <Button variant="link" disabled={authors.isFetching} onClick={() => authors.refetch()}>Try again</Button>
             </div>
-          ) : authors.data ? (
+          )}
+          {authors.data ? (
             <AuthorFilter authors={authors.data} value={userId} onChange={setUserId} />
-          ) : (
+          ) : !online ? (
+            <span className="text-sm text-white">Authors unavailable offline</span>
+          ) : !authors.isError && (
             <Skeleton className="h-12 w-full rounded-xl bg-white/25 sm:w-72" />
           )}
         </div>
