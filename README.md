@@ -128,3 +128,26 @@ Reads retry transient failures up to twice. Deletions are never retried
 automatically. If the server may have deleted a post but the response was lost,
 the app checks the list again. Use **Refresh posts** to check the current state
 without sending another DELETE.
+
+## End-to-end tests
+
+From a fresh clone with Node.js 24, run the following commands from the project root.
+
+```bash
+npm ci
+npx prisma generate
+npm run test:e2e
+```
+
+For interactive testing, run `npm run test:e2e:open` and select a browser and spec.
+Close Cypress to stop the test server. Both commands build the production app,
+apply migrations to a new temporary SQLite database and start a local server on
+an available port. No development server, manual seed or changes to `.env` are needed.
+Use these scripts instead of launching Cypress directly.
+
+- `posts.cy.ts` covers listing, author filters and empty results.
+- `delete-post.cy.ts` covers cancellation, persistence, counts across filters and errors.
+- `network.cy.ts` covers retries, cached data, offline controls and recovery.
+
+Headless runs use Electron. Failure screenshots are saved in `cypress/screenshots/`.
+Run `npm run typecheck` to check both the app and the Cypress project.

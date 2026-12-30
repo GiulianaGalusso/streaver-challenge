@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit && tsc -p cypress/tsconfig.json",
+    "test:e2e": "npm run build && node scripts/run-e2e.mjs",
+    "test:e2e:open": "npm run build && node scripts/run-e2e.mjs open"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "7.10.1",
@@ -32,6 +34,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cypress": "16.7.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "prisma": "7.10.1",
@@ -43,6 +46,7 @@
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
     "better-sqlite3@12.11.1": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "cypress@16.7.0": true
   }
 }
