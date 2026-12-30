@@ -49,3 +49,8 @@ next-env.d.ts
 
 # Generated Prisma Client
 /src/generated/prisma/
+
+# Cypress artifacts
+/cypress/screenshots/
+/cypress/videos/
+/cypress/downloads/

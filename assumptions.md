@@ -90,3 +90,10 @@ No additional product assumptions have been made during setup.
 - After a lost response or a 404, a fresh GET reconciles the list. This relies
   on the API returning complete, unpaginated results for each filter. A failed
   refresh keeps the last successful data visible until another read succeeds.
+
+## End-to-end testing
+
+- Each run uses an isolated SQLite file and each test restores three authors and five posts in one transaction. This avoids relying on JSONPlaceholder or the contents of the development database.
+- Listing and deletion use the production Next.js routes. Cypress intercepts selected requests to reproduce failures. Browser connectivity events simulate offline transitions while the test runner remains connected.
+- To model a lost DELETE response, the test lets the real API commit the deletion and rejects the browser fetch promise after HTTP 204. This checks reconciliation without depending on transport timing.
+- Cypress 16.7.0 is approved to download its matching binary during installation. Test retries remain disabled so application retry behavior stays observable.
