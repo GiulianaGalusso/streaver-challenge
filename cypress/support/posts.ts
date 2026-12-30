@@ -16,3 +16,10 @@ export function openDelete() {
 export function confirmDelete() {
   cy.contains('[role="alertdialog"] button', "Delete post").click();
 }
+
+export function setOnline(online: boolean) {
+  cy.window().then((win) => {
+    Object.defineProperty(win.navigator, "onLine", { configurable: true, value: online });
+    win.dispatchEvent(new win.Event(online ? "online" : "offline"));
+  });
+}

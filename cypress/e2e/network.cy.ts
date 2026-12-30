@@ -1,11 +1,4 @@
-import { confirmDelete, expectCount, openDelete } from "../support/posts";
-
-function setOnline(online: boolean) {
-  cy.window().then((win) => {
-    Object.defineProperty(win.navigator, "onLine", { configurable: true, value: online });
-    win.dispatchEvent(new win.Event(online ? "online" : "offline"));
-  });
-}
+import { confirmDelete, expectCount, openDelete, setOnline } from "../support/posts";
 
 it("stops after two retries and recovers on manual retry", () => {
   cy.intercept({ method: "GET", url: "/api/posts", times: 3 }, { statusCode: 503 }).as("failed");
@@ -67,4 +60,25 @@ it("reconciles a committed deletion after a lost response without replaying it",
   expectCount(4);
   cy.contains("article", "First light").should("not.exist");
   cy.get("@remove.all").should("have.length", 1);
+});
+
+it("rejects malformed posts without replacing cached results", () => {
+  cy.visit("/posts");
+  expectCount(5);
+  cy.intercept("GET", "/api/posts", { body: [{ id: 1, user: null }] });
+  setOnline(false);
+  cy.contains("You’re offline.").should("be.visible");
+  setOnline(true);
+  cy.contains("Couldn’t refresh posts").should("be.visible");
+  expectCount(5);
+  cy.contains("article", "First light").should("be.visible");
+});
+
+it("rejects malformed authors and recovers on retry", () => {
+  cy.intercept({ method: "GET", url: "/api/users", times: 1 }, {
+    body: [{ id: 1, name: null, username: "alice" }],
+  });
+  cy.visit("/posts");
+  cy.contains('[role="alert"]', "Unable to load authors").contains("Try again").click();
+  cy.get('[role="combobox"]').should("be.visible");
 });

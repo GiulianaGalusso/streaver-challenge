@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { HttpError } from "@/lib/api-client";
 import { useOnline } from "./network-status";
-import { useDeletePost } from "./post-queries";
+import { shouldRefreshAfterDeleteError, useDeletePost } from "./post-queries";
 import { CircleAlert, LoaderCircle, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -25,13 +25,13 @@ type Props = {
 };
 
 function deletionFailure(error: Error) {
-  if (!(error instanceof HttpError)) {
-    return { message: "We couldn’t confirm deletion. Refresh the list to check the post before trying again.", refresh: true };
-  }
-  if (error.status === 404) {
+  if (error instanceof HttpError && error.status === 404) {
     return { message: "This post no longer exists. Refresh the list to see the latest posts.", refresh: true };
   }
-  if (error.status === 400) {
+  if (shouldRefreshAfterDeleteError(error)) {
+    return { message: "We couldn’t confirm deletion. Refresh the list to check the post before trying again.", refresh: true };
+  }
+  if (error instanceof HttpError && error.status === 400) {
     return { message: "Invalid post ID. Refresh the list and try again.", refresh: true };
   }
   return { message: "The server couldn’t delete this post. Please try again.", refresh: false };

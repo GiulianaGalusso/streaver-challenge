@@ -5,10 +5,34 @@ import type { PostWithAuthor } from "./post-card";
 
 const postQueries = { queryKey: ["posts"] };
 
+function isId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isUser(value: unknown): value is User {
+  return typeof value === "object" && value !== null &&
+    "id" in value && isId(value.id) &&
+    "name" in value && isText(value.name) &&
+    "username" in value && isText(value.username);
+}
+
+function isPost(value: unknown): value is PostWithAuthor {
+  return typeof value === "object" && value !== null &&
+    "id" in value && isId(value.id) &&
+    "title" in value && isText(value.title) &&
+    "body" in value && isText(value.body) &&
+    "user" in value && isUser(value.user) &&
+    "userId" in value && value.userId === value.user.id;
+}
+
 export function useUsers() {
   return useQuery({
     queryKey: ["users"],
-    queryFn: ({ signal }) => getList<User>("/api/users", signal),
+    queryFn: ({ signal }) => getList("/api/users", signal, isUser),
     staleTime: 10 * 60_000,
   });
 }
@@ -20,7 +44,7 @@ export function usePosts(userId: string) {
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
       const url = userId ? `/api/posts?userId=${userId}` : "/api/posts";
-      const rows = await getList<PostWithAuthor>(url, signal);
+      const rows = await getList(url, signal, isPost);
       signal.throwIfAborted();
 
       // Each GET covers an entire author or the whole collection. Reconcile
@@ -38,6 +62,10 @@ export function usePosts(userId: string) {
       return rows;
     },
   });
+}
+
+export function shouldRefreshAfterDeleteError(error: Error) {
+  return !(error instanceof HttpError) || error.status === 404 || error.status >= 500;
 }
 
 export function useDeletePost() {
@@ -63,7 +91,7 @@ export function useDeletePost() {
       void client.invalidateQueries(postQueries);
     },
     onError: async (error) => {
-      if (error instanceof HttpError && error.status !== 404) return;
+      if (!shouldRefreshAfterDeleteError(error)) return;
       await client.cancelQueries(postQueries);
       void client.invalidateQueries(postQueries);
     },
