@@ -9,12 +9,13 @@ export type PostWithAuthor = Post & { user: User };
 
 type PostCardProps = {
   post: PostWithAuthor;
+  offline: boolean;
   onDelete: (trigger: HTMLButtonElement) => void;
 };
 
 const surface = "h-full gap-0 rounded-2xl border-border bg-card p-0 shadow-[0_2px_4px_#132b4206,0_1px_2px_#132b4205]";
 
-export function PostCard({ post, onDelete }: PostCardProps) {
+export function PostCard({ post, offline, onDelete }: PostCardProps) {
   const { user, title, body } = post;
 
   return (
@@ -40,7 +41,8 @@ export function PostCard({ post, onDelete }: PostCardProps) {
             className="-mr-1 ml-auto size-11 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-destructive focus-visible:bg-rose-50 focus-visible:text-destructive focus-visible:ring-rose-500 active:scale-95"
             aria-label={`Delete post: ${title}`}
             aria-haspopup="dialog"
-            title="Delete post"
+            disabled={offline}
+            title={offline ? "Reconnect to delete posts" : "Delete post"}
             onClick={(event) => onDelete(event.currentTarget)}
           >
             <Trash2 className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />

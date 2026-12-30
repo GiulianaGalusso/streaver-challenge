@@ -113,3 +113,18 @@ current author filter. If the request fails, retry or refresh as prompted.
 `DELETE /api/posts/{id}` returns 204 on success, 400 for an invalid ID,
 404 for a missing post, and 500 for an internal error. Deleting a post
 leaves its author intact. Running the seed manually can restore sample posts.
+
+## Unstable connections
+
+TanStack Query keeps posts by author filter and the author list in memory.
+Switching back to a previously loaded filter can show cached results immediately.
+If a refresh fails, the last successful results remain visible with a warning.
+
+When the browser reports a lost connection, the page shows an offline notice
+and disables deletion. Uncached filters wait for connectivity. Active lists
+refresh automatically on reconnect. Reloading the page clears the cache.
+
+Reads retry transient failures up to twice. Deletions are never retried
+automatically. If the server may have deleted a post but the response was lost,
+the app checks the list again. Use **Refresh posts** to check the current state
+without sending another DELETE.

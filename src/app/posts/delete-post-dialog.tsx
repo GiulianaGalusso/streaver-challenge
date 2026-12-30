@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { HttpError } from "@/lib/api-client";
+import { useOnline } from "./network-status";
+import { useDeletePost } from "./post-queries";
 import { CircleAlert, LoaderCircle, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -21,46 +24,36 @@ type Props = {
   onRefresh: () => void;
 };
 
-type Failure = { message: string; refresh?: boolean };
+function deletionFailure(error: Error) {
+  if (!(error instanceof HttpError)) {
+    return { message: "We couldn’t confirm deletion. Refresh the list to check the post before trying again.", refresh: true };
+  }
+  if (error.status === 404) {
+    return { message: "This post no longer exists. Refresh the list to see the latest posts.", refresh: true };
+  }
+  if (error.status === 400) {
+    return { message: "Invalid post ID. Refresh the list and try again.", refresh: true };
+  }
+  return { message: "The server couldn’t delete this post. Please try again.", refresh: false };
+}
 
 export function DeletePostDialog({ post, restoreFocus, onCancel, onDeleted, onRefresh }: Props) {
-  const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const online = useOnline();
+  const { mutate, isPending: pending, error } = useDeletePost();
+  const failure = error && deletionFailure(error);
   const inFlight = useRef(false);
 
-  async function confirm() {
-    if (inFlight.current) return;
+  function confirm() {
+    if (!online || pending || inFlight.current) return;
     if (failure?.refresh) {
       onRefresh();
       return;
     }
-
     inFlight.current = true;
-    setPending(true);
-    setFailure(null);
-    try {
-      const response = await fetch(`/api/posts/${post.id}`, {
-        method: "DELETE",
-        signal: AbortSignal.timeout(15000),
-      });
-      if (response.status === 204) {
-        onDeleted();
-      } else if (response.status === 404 || response.status === 400) {
-        setFailure({
-          message: response.status === 404
-            ? "This post no longer exists. Refresh the list to see the latest posts."
-            : "Invalid post ID. Refresh the list and try again.",
-          refresh: true,
-        });
-      } else {
-        setFailure({ message: "The server couldn't delete this post. Please try again." });
-      }
-    } catch {
-      setFailure({ message: "Could not confirm deletion. Check your connection and try again." });
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-    }
+    mutate(post.id, {
+      onSuccess: onDeleted,
+      onSettled: () => { inFlight.current = false; },
+    });
   }
 
   return (
@@ -93,6 +86,11 @@ export function DeletePostDialog({ post, restoreFocus, onCancel, onDeleted, onRe
             {post.user.name}
           </div>
         </div>
+        {!online && (
+          <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            You’re offline. Reconnect to continue.
+          </p>
+        )}
         {failure && (
           <p role="alert" className="feedback flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm leading-relaxed text-rose-800">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -105,11 +103,12 @@ export function DeletePostDialog({ post, restoreFocus, onCancel, onDeleted, onRe
           </AlertDialogCancel>
           <AlertDialogAction
             variant={failure?.refresh ? "default" : "destructive"}
-            aria-disabled={pending}
+            disabled={!online && !pending}
+            aria-disabled={pending || !online}
             className="h-11 rounded-xl px-5 aria-disabled:cursor-wait aria-disabled:opacity-75"
             onClick={(event) => {
               event.preventDefault();
-              void confirm();
+              confirm();
             }}
           >
             {pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
